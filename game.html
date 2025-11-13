@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Tic Tac Toe</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Quicksand:wght@500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: 
+                /* Subtle Texture Overlay - Aged Parchment */
+                url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><filter id="noise"><feTurbulence baseFrequency="0.9" numOctaves="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0, 0 0 0 0 0, 0 0 0 0 0, 0 0 0 0.1 0"/></filter></defs><rect width="100%" height="100%" filter="url(%23noise)"/></svg>'),
+                /* Floral Color Palette - Soft Pink/Peach Gradient */
+                linear-gradient(135deg, #FDF2F8 0%, #FCE7F3 25%, #F3E8FF 50%, #F0F9FF 75%, #F0FDF4 100%);
+            background-attachment: fixed;
+            background-size: 400px 400px, cover;
+            background-position: 0 0, center;
+            background-repeat: repeat, no-repeat;
+            font-family: 'Quicksand', 'Segoe UI', Arial, sans-serif;
+            overflow-x: hidden;
+            color: #581C87;
+        }
+
+        .game-container {
+            background: rgba(255,255,255,0.95);
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(44,62,80,0.18);
+            text-align: center;
+            animation: fadeIn 1.1s cubic-bezier(.4,0,.2,1);
+            max-width: 800px;
+            width: 90%;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            margin: 20px auto;
+        }
+
+        h1 {
+            color: #ee0979;
+            font-family: 'Montserrat', Arial, sans-serif;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            letter-spacing: 1.5px;
+            animation: slideDown 1s cubic-bezier(.4,0,.2,1);
+        }
+
+        .game-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .mode-selector, .level-selector {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            background: linear-gradient(90deg, #00c3ff 0%, #ee0979 100%);
+            color: #fff;
+            border: none;
+            border-radius: 25px;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            font-family: 'Montserrat', Arial, sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(238,9,121,0.10);
+            outline: none;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0,195,255,0.13);
+        }
+
+        .btn.active {
+            background: linear-gradient(90deg, #ee0979 0%, #00c3ff 100%);
+            transform: scale(1.1);
+        }
+
+        .game-info {
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            color: #333;
+            min-height: 30px;
+        }
+
+        .current-player {
+            font-weight: bold;
+            color: #00c3ff;
+            animation: pulse 2s infinite;
+        }
+
+        .winner {
+            color: #ee0979;
+            font-weight: bold;
+            animation: celebrate 0.6s ease-in-out;
+        }
+
+        .level-info {
+            background: rgba(0,195,255,0.1);
+            padding: 10px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            font-size: 1rem;
+        }
+
+        .treasure-progress {
+            background: rgba(255,255,255,0.9);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .progress-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .treasure-chest {
+            font-size: 3rem;
+            animation: treasureGlow 2s ease-in-out infinite alternate;
+            filter: drop-shadow(0 0 10px rgba(255,215,0,0.5));
+        }
+
+        .treasure-chest.unlocked {
+            animation: treasureUnlock 1s ease-in-out;
+            filter: drop-shadow(0 0 20px rgba(255,215,0,1));
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 20px;
+            background: linear-gradient(90deg, #ff6a00, #ee0979, #00c3ff);
+            border-radius: 10px;
+            margin: 0 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ffed4e);
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.8s ease-in-out;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        .level-indicators {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+
+        .level-indicator {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+            transition: all 0.3s ease;
+        }
+
+        .level-indicator.completed {
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            color: #333;
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(255,215,0,0.5);
+        }
+
+        .level-indicator.current {
+            background: linear-gradient(45deg, #00c3ff, #ee0979);
+            color: white;
+            animation: pulse 1.5s infinite;
+        }
+
+        .achievement-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+            z-index: 1000;
+            animation: achievementPop 0.6s ease-out;
+        }
+
+        .achievement-popup h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+            font-size: 1.5rem;
+        }
+
+        .achievement-popup p {
+            margin: 0 0 20px 0;
+            color: #555;
+        }
+
+        .achievement-popup button {
+            background: linear-gradient(45deg, #ee0979, #00c3ff);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .achievement-popup button:hover {
+            transform: scale(1.05);
+        }
+
+        .level-complete {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .level-complete-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .level-complete h2 {
+            color: #ee0979;
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+
+        .level-complete .treasure-reward {
+            font-size: 4rem;
+            margin: 20px 0;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes treasureGlow {
+            from { filter: drop-shadow(0 0 10px rgba(255,215,0,0.5)); }
+            to { filter: drop-shadow(0 0 20px rgba(255,215,0,0.8)); }
+        }
+
+        @keyframes treasureUnlock {
+            0% { transform: scale(1) rotate(0deg); }
+            25% { transform: scale(1.2) rotate(-10deg); }
+            50% { transform: scale(1.3) rotate(10deg); }
+            75% { transform: scale(1.1) rotate(-5deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        @keyframes achievementPop {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .game-board {
+            display: grid;
+            grid-gap: 8px;
+            margin: 0 auto 20px;
+            background: rgba(0,0,0,0.1);
+            padding: 15px;
+            border-radius: 15px;
+            max-width: 400px;
+        }
+
+        .game-board.size-3 { grid-template-columns: repeat(3, 1fr); }
+        .game-board.size-4 { grid-template-columns: repeat(4, 1fr); }
+        .game-board.size-5 { grid-template-columns: repeat(5, 1fr); }
+        .game-board.size-6 { grid-template-columns: repeat(6, 1fr); }
+
+        .cell {
+            aspect-ratio: 1;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 50px;
+        }
+
+        .cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            background: #f8f9fa;
+        }
+
+        .cell:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        .cell.x {
+            color: #ee0979;
+            animation: markCell 0.3s ease-in-out;
+        }
+
+        .cell.o {
+            color: #00c3ff;
+            animation: markCell 0.3s ease-in-out;
+        }
+
+        .winning-cell {
+            background: linear-gradient(45deg, #ff6a00, #ee0979);
+            color: white;
+            animation: winPulse 0.8s ease-in-out;
+        }
+
+        .particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #ff6a00;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particleFloat 1s ease-out forwards;
+        }
+
+        .settings-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .settings-panel button {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            margin: 0 5px;
+            transition: transform 0.2s;
+        }
+
+        .settings-panel button:hover {
+            transform: scale(1.2);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes markCell {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes winPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes celebrate {
+            0% { transform: scale(1); }
+            25% { transform: scale(1.2) rotate(-5deg); }
+            50% { transform: scale(1.1) rotate(5deg); }
+            75% { transform: scale(1.2) rotate(-3deg); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes particleFloat {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-100px) scale(0); opacity: 0; }
+        }
+
+        /* Fun floating shapes */
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.15;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .shape1 { width: 100px; height: 100px; background: #ee0979; top: 10%; left: 5%; animation: float 8s ease-in-out infinite; }
+        .shape2 { width: 70px; height: 70px; background: #00c3ff; bottom: 15%; right: 8%; animation: float 10s ease-in-out infinite reverse; }
+        .shape3 { width: 50px; height: 50px; background: #ff6a00; top: 60%; left: 85%; animation: float 12s ease-in-out infinite; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-25px) scale(1.05); }
+        }
+
+        /* Responsive design */
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 20px;
+                margin: 20px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .game-controls {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .settings-panel {
+                position: relative;
+                top: auto;
+                right: auto;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="shape shape1"></div>
+    <div class="shape shape2"></div>
+    <div class="shape shape3"></div>
+    
+    <div class="settings-panel">
+        <button id="musicToggle" onclick="toggleMusic()">Music</button>
+        <button id="soundToggle" onclick="toggleSound()">Sound</button>
+    </div>
+    
+    <div class="game-container">
+        <h1>Ultimate Tic Tac Toe</h1>
+        
+        <div class="game-controls">
+            <div class="mode-selector">
+                <span>Mode:</span>
+                <button class="btn active" id="humanMode" onclick="setGameMode('human')">Human vs Human</button>
+                <button class="btn" id="aiMode" onclick="setGameMode('ai')">vs AI</button>
+            </div>
+            <div class="level-selector" id="levelSelector" style="display: none;">
+                <span>Level:</span>
+                <button class="btn active" id="level1" onclick="setLevel(1)">1</button>
+                <button class="btn" id="level2" onclick="setLevel(2)">2</button>
+                <button class="btn" id="level3" onclick="setLevel(3)">3</button>
+                <button class="btn" id="level4" onclick="setLevel(4)">4</button>
+            </div>
+        </div>
+        
+        <div class="treasure-progress" id="treasureProgress" style="display: none;">
+            <div class="progress-container">
+                <div class="treasure-chest" id="treasureChest">Treasure</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div style="font-weight: bold; color: #333;">TREASURE</div>
+            </div>
+            <div class="level-indicators">
+                <div class="level-indicator completed" id="level1-indicator">1</div>
+                <div class="level-indicator" id="level2-indicator">2</div>
+                <div class="level-indicator" id="level3-indicator">3</div>
+                <div class="level-indicator" id="level4-indicator">4</div>
+            </div>
+        </div>
+
+        <div class="level-info" id="levelInfo" style="display: none;">
+            <strong>Level 1:</strong> 3x3 Grid - Easy AI
+        </div>
+        
+        <div class="game-info" id="gameInfo">
+            <span class="current-player">Player X's Turn</span>
+        </div>
+        
+        <div class="game-board size-3" id="gameBoard">
+            <!-- Cells will be generated dynamically -->
+        </div>
+        
+        <button class="btn" onclick="resetGame()">New Game</button>
+    </div>
+
+    <script>
+        // Game state
+        let currentPlayer = 'X';
+        let gameBoard = [];
+        let gameActive = true;
+        let gameMode = 'human'; // 'human' or 'ai'
+        let currentLevel = 1;
+        let gridSize = 3;
+        let aiDifficulty = 'easy';
+        let musicEnabled = true;
+        let soundEnabled = true;
+        let score = { X: 0, O: 0, draws: 0 };
+        let completedLevels = [];
+        let maxLevelReached = 1;
+
+        // Audio elements
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(frequency, duration, type = 'sine') {
+            if (!soundEnabled) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        function playBackgroundMusic() {
+            if (!musicEnabled) return;
+            
+            const notes = [261.63, 329.63, 392.00, 523.25]; // C, E, G, C
+            let noteIndex = 0;
+            
+            const playNote = () => {
+                if (musicEnabled && gameActive) {
+                    playSound(notes[noteIndex], 0.5);
+                    noteIndex = (noteIndex + 1) % notes.length;
+                    setTimeout(playNote, 1000);
+                }
+            };
+            
+            playNote();
+        }
+
+        function createParticles(x, y) {
+            for (let i = 0; i < 8; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+                particle.style.background = `hsl(${Math.random() * 360}, 70%, 50%)`;
+                document.body.appendChild(particle);
+                
+                setTimeout(() => {
+                    particle.remove();
+                }, 1000);
+            }
+        }
+
+        function setGameMode(mode) {
+            gameMode = mode;
+            document.getElementById('humanMode').classList.toggle('active', mode === 'human');
+            document.getElementById('aiMode').classList.toggle('active', mode === 'ai');
+            document.getElementById('levelSelector').style.display = mode === 'ai' ? 'flex' : 'none';
+            document.getElementById('levelInfo').style.display = mode === 'ai' ? 'block' : 'none';
+            document.getElementById('treasureProgress').style.display = mode === 'ai' ? 'block' : 'none';
+            updateProgressDisplay();
+            resetGame();
+        }
+
+        function setLevel(level) {
+            // Only allow setting levels that have been unlocked
+            if (level > maxLevelReached && gameMode === 'ai') {
+                showAchievement(`Level ${level} is locked! Complete Level ${maxLevelReached} first!`, 'Locked');
+                return;
+            }
+            
+            currentLevel = level;
+            gridSize = 3 + level - 1; // Level 1 = 3x3, Level 2 = 4x4, etc.
+            aiDifficulty = level === 1 ? 'easy' : level === 2 ? 'medium' : level === 3 ? 'hard' : 'expert';
+            
+            // Update level buttons
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById(`level${i}`).classList.toggle('active', i === level);
+            }
+            
+            // Update level info
+            const levelNames = ['Easy', 'Medium', 'Hard', 'Expert'];
+            document.getElementById('levelInfo').innerHTML = 
+                `<strong>Level ${level}:</strong> ${gridSize}x${gridSize} Grid - ${levelNames[level-1]} AI`;
+            
+            updateProgressDisplay();
+            resetGame();
+        }
+
+        function initializeBoard() {
+            const board = document.getElementById('gameBoard');
+            board.className = `game-board size-${gridSize}`;
+            board.innerHTML = '';
+            
+            gameBoard = Array(gridSize * gridSize).fill('');
+            
+            for (let i = 0; i < gridSize * gridSize; i++) {
+                const cell = document.createElement('button');
+                cell.className = 'cell';
+                cell.dataset.index = i;
+                cell.addEventListener('click', () => handleCellClick(i));
+                board.appendChild(cell);
+            }
+        }
+
+        function handleCellClick(index) {
+            if (gameBoard[index] !== '' || !gameActive) return;
+
+            makeMove(index, currentPlayer);
+            
+            if (gameMode === 'ai' && gameActive && currentPlayer === 'O') {
+                setTimeout(() => {
+                    if (gameActive) {
+                        const aiMove = getAIMove();
+                        if (aiMove !== -1) {
+                            makeMove(aiMove, 'O');
+                        }
+                    }
+                }, 500);
+            }
+        }
+
+        function makeMove(index, player) {
+            gameBoard[index] = player;
+            const cell = document.querySelector(`[data-index="${index}"]`);
+            cell.textContent = player;
+            cell.classList.add(player.toLowerCase());
+            cell.disabled = true;
+            
+            // Sound effects
+            playSound(player === 'X' ? 440 : 330, 0.2);
+            
+            // Particles
+            const rect = cell.getBoundingClientRect();
+            createParticles(rect.left + rect.width/2, rect.top + rect.height/2);
+            
+            if (checkWin()) {
+                gameActive = false;
+                score[player]++;
+                playSound(523.25, 0.5, 'square'); // Victory sound
+                
+                if (gameMode === 'ai' && player === 'X') {
+                    // Player won against AI - advance to next level
+                    handleLevelCompletion();
+                } else {
+                    gameInfo.innerHTML = `<span class="winner">Player ${player} Wins!</span>`;
+                }
+                
+                highlightWinningCells();
+                return;
+            }
+
+            if (checkDraw()) {
+                gameActive = false;
+                score.draws++;
+                playSound(220, 0.3, 'triangle'); // Draw sound
+                gameInfo.innerHTML = `<span class="winner">It's a Draw!</span>`;
+                return;
+            }
+
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            updateGameInfo();
+        }
+
+        function getAIMove() {
+            const emptyCells = gameBoard.map((cell, index) => cell === '' ? index : null).filter(val => val !== null);
+            
+            if (emptyCells.length === 0) return -1;
+            
+            switch (aiDifficulty) {
+                case 'easy':
+                    return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                
+                case 'medium':
+                    // Try to win, then block, then random
+                    let move = findWinningMove('O');
+                    if (move !== -1) return move;
+                    move = findWinningMove('X');
+                    if (move !== -1) return move;
+                    return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                
+                case 'hard':
+                    // More strategic play
+                    let bestMove = findWinningMove('O');
+                    if (bestMove !== -1) return bestMove;
+                    bestMove = findWinningMove('X');
+                    if (bestMove !== -1) return bestMove;
+                    bestMove = findCenterMove();
+                    if (bestMove !== -1) return bestMove;
+                    return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                
+                case 'expert':
+                    // Minimax algorithm for optimal play
+                    return minimax(gameBoard, 'O').index;
+                
+                default:
+                    return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+            }
+        }
+
+        function findWinningMove(player) {
+            for (let i = 0; i < gameBoard.length; i++) {
+                if (gameBoard[i] === '') {
+                    gameBoard[i] = player;
+                    if (checkWin()) {
+                        gameBoard[i] = '';
+                        return i;
+                    }
+                    gameBoard[i] = '';
+                }
+            }
+            return -1;
+        }
+
+        function findCenterMove() {
+            const center = Math.floor(gridSize / 2) * gridSize + Math.floor(gridSize / 2);
+            return gameBoard[center] === '' ? center : -1;
+        }
+
+        function minimax(board, player) {
+            const emptyCells = board.map((cell, index) => cell === '' ? index : null).filter(val => val !== null);
+            
+            if (checkWinForPlayer(board, 'X')) return { score: -10 };
+            if (checkWinForPlayer(board, 'O')) return { score: 10 };
+            if (emptyCells.length === 0) return { score: 0 };
+            
+            const moves = [];
+            
+            for (let i = 0; i < emptyCells.length; i++) {
+                const move = {};
+                move.index = emptyCells[i];
+                board[emptyCells[i]] = player;
+                
+                if (player === 'O') {
+                    const result = minimax(board, 'X');
+                    move.score = result.score;
+                } else {
+                    const result = minimax(board, 'O');
+                    move.score = result.score;
+                }
+                
+                board[emptyCells[i]] = '';
+                moves.push(move);
+            }
+            
+            let bestMove;
+            if (player === 'O') {
+                let bestScore = -10000;
+                for (let i = 0; i < moves.length; i++) {
+                    if (moves[i].score > bestScore) {
+                        bestScore = moves[i].score;
+                        bestMove = i;
+                    }
+                }
+            } else {
+                let bestScore = 10000;
+                for (let i = 0; i < moves.length; i++) {
+                    if (moves[i].score < bestScore) {
+                        bestScore = moves[i].score;
+                        bestMove = i;
+                    }
+                }
+            }
+            
+            return moves[bestMove];
+        }
+
+        function checkWin() {
+            return checkWinForPlayer(gameBoard, currentPlayer);
+        }
+
+        function checkWinForPlayer(board, player) {
+            // Check rows
+            for (let row = 0; row < gridSize; row++) {
+                let count = 0;
+                for (let col = 0; col < gridSize; col++) {
+                    if (board[row * gridSize + col] === player) count++;
+                }
+                if (count === gridSize) return true;
+            }
+            
+            // Check columns
+            for (let col = 0; col < gridSize; col++) {
+                let count = 0;
+                for (let row = 0; row < gridSize; row++) {
+                    if (board[row * gridSize + col] === player) count++;
+                }
+                if (count === gridSize) return true;
+            }
+            
+            // Check diagonals
+            let count1 = 0, count2 = 0;
+            for (let i = 0; i < gridSize; i++) {
+                if (board[i * gridSize + i] === player) count1++;
+                if (board[i * gridSize + (gridSize - 1 - i)] === player) count2++;
+            }
+            return count1 === gridSize || count2 === gridSize;
+        }
+
+        function checkDraw() {
+            return gameBoard.every(cell => cell !== '');
+        }
+
+        function highlightWinningCells() {
+            // Find winning combination and highlight
+            const player = currentPlayer;
+            
+            // Check rows
+            for (let row = 0; row < gridSize; row++) {
+                let count = 0;
+                for (let col = 0; col < gridSize; col++) {
+                    if (gameBoard[row * gridSize + col] === player) count++;
+                }
+                if (count === gridSize) {
+                    for (let col = 0; col < gridSize; col++) {
+                        document.querySelector(`[data-index="${row * gridSize + col}"]`).classList.add('winning-cell');
+                    }
+                    return;
+                }
+            }
+            
+            // Check columns
+            for (let col = 0; col < gridSize; col++) {
+                let count = 0;
+                for (let row = 0; row < gridSize; row++) {
+                    if (gameBoard[row * gridSize + col] === player) count++;
+                }
+                if (count === gridSize) {
+                    for (let row = 0; row < gridSize; row++) {
+                        document.querySelector(`[data-index="${row * gridSize + col}"]`).classList.add('winning-cell');
+                    }
+                    return;
+                }
+            }
+            
+            // Check diagonals
+            let count1 = 0, count2 = 0;
+            for (let i = 0; i < gridSize; i++) {
+                if (gameBoard[i * gridSize + i] === player) count1++;
+                if (gameBoard[i * gridSize + (gridSize - 1 - i)] === player) count2++;
+            }
+            
+            if (count1 === gridSize) {
+                for (let i = 0; i < gridSize; i++) {
+                    document.querySelector(`[data-index="${i * gridSize + i}"]`).classList.add('winning-cell');
+                }
+            } else if (count2 === gridSize) {
+                for (let i = 0; i < gridSize; i++) {
+                    document.querySelector(`[data-index="${i * gridSize + (gridSize - 1 - i)}"]`).classList.add('winning-cell');
+                }
+            }
+        }
+
+        function updateGameInfo() {
+            if (gameMode === 'ai') {
+                gameInfo.innerHTML = `<span class="current-player">${currentPlayer === 'X' ? 'Your Turn' : 'AI Thinking...'}</span>`;
+            } else {
+                gameInfo.innerHTML = `<span class="current-player">Player ${currentPlayer}'s Turn</span>`;
+            }
+        }
+
+        function resetGame() {
+            currentPlayer = 'X';
+            gameActive = true;
+            initializeBoard();
+            updateGameInfo();
+            playBackgroundMusic();
+        }
+
+        function toggleMusic() {
+            musicEnabled = !musicEnabled;
+            document.getElementById('musicToggle').textContent = musicEnabled ? 'Music' : 'Muted';
+            if (musicEnabled) playBackgroundMusic();
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundToggle').textContent = soundEnabled ? 'Sound' : 'Muted';
+        }
+
+        function updateProgressDisplay() {
+            if (gameMode !== 'ai') return;
+            
+            const progressFill = document.getElementById('progressFill');
+            const progress = (completedLevels.length / 4) * 100;
+            progressFill.style.width = progress + '%';
+            
+            // Update level indicators
+            for (let i = 1; i <= 4; i++) {
+                const indicator = document.getElementById(`level${i}-indicator`);
+                indicator.classList.remove('completed', 'current');
+                
+                if (completedLevels.includes(i)) {
+                    indicator.classList.add('completed');
+                } else if (i === currentLevel) {
+                    indicator.classList.add('current');
+                }
+            }
+            
+            // Update treasure chest
+            const treasureChest = document.getElementById('treasureChest');
+            if (completedLevels.length === 4) {
+                treasureChest.textContent = 'Treasure';
+                treasureChest.classList.add('unlocked');
+            } else {
+                treasureChest.textContent = 'Treasure';
+                treasureChest.classList.remove('unlocked');
+            }
+        }
+
+        function handleLevelCompletion() {
+            if (!completedLevels.includes(currentLevel)) {
+                completedLevels.push(currentLevel);
+                maxLevelReached = Math.max(maxLevelReached, currentLevel + 1);
+            }
+            
+            updateProgressDisplay();
+            
+            // Show level completion popup
+            setTimeout(() => {
+                showLevelCompletePopup();
+            }, 1000);
+        }
+
+        function showLevelCompletePopup() {
+            const popup = document.createElement('div');
+            popup.className = 'level-complete';
+            popup.innerHTML = `
+                <div class="level-complete-content">
+                    <h2>Level ${currentLevel} Complete!</h2>
+                    <div class="treasure-reward">${getLevelReward(currentLevel)}</div>
+                    <p>${getLevelMessage(currentLevel)}</p>
+                    ${currentLevel < 4 ? 
+                        `<button class="btn" onclick="advanceToNextLevel()">Continue to Level ${currentLevel + 1}</button>` :
+                        `<button class="btn" onclick="showTreasureUnlocked()">Claim Treasure!</button>`
+                    }
+                    <button class="btn" onclick="closeLevelComplete()" style="margin-left: 10px; background: #666;">Stay Here</button>
+                </div>
+            `;
+            document.body.appendChild(popup);
+        }
+
+        function getLevelReward(level) {
+            const rewards = ['Bronze', 'Silver', 'Gold', 'Treasure'];
+            return rewards[level - 1] || 'Treasure';
+        }
+
+        function getLevelMessage(level) {
+            const messages = [
+                'Great start! You\'re getting closer to the treasure!',
+                'Excellent! The treasure chest is glowing brighter!',
+                'Amazing! You\'re almost there!',
+                'Incredible! You\'ve unlocked the ultimate treasure!'
+            ];
+            return messages[level - 1] || 'Well done!';
+        }
+
+        function advanceToNextLevel() {
+            if (currentLevel < 4) {
+                setLevel(currentLevel + 1);
+                closeLevelComplete();
+            }
+        }
+
+        function showTreasureUnlocked() {
+            closeLevelComplete();
+            setTimeout(() => {
+                showAchievement('TREASURE UNLOCKED!', 'Treasure', 'You have mastered all levels and claimed the ultimate treasure!');
+            }, 500);
+        }
+
+        function closeLevelComplete() {
+            const popup = document.querySelector('.level-complete');
+            if (popup) {
+                popup.remove();
+            }
+        }
+
+        function showAchievement(title, emoji, message = '') {
+            const popup = document.createElement('div');
+            popup.className = 'achievement-popup';
+            popup.innerHTML = `
+                <h3>${emoji} ${title}</h3>
+                ${message ? `<p>${message}</p>` : ''}
+                <button onclick="this.parentElement.parentElement.remove()">Awesome!</button>
+            `;
+            document.body.appendChild(popup);
+            
+            // Auto-remove after 3 seconds
+            setTimeout(() => {
+                if (popup.parentElement) {
+                    popup.remove();
+                }
+            }, 3000);
+        }
+
+        // Initialize game
+        resetGame();
+    </script>
+    
+    <!-- Passcode Protection Script -->
+    <script src="assets/passcode-protection.js"></script>
+</body>
+</html>
